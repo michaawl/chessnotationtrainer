@@ -1,0 +1,483 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Chess Notation Trainer</title>
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    body {
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+      background: #1a1a2e;
+      color: #eee;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      min-height: 100vh;
+      padding: 20px;
+      user-select: none;
+    }
+
+    h1 {
+      font-size: 24px;
+      margin-bottom: 16px;
+      color: #e2e2e2;
+      letter-spacing: 1px;
+    }
+
+    /* Controls bar */
+    .controls {
+      display: flex;
+      gap: 16px;
+      align-items: center;
+      flex-wrap: wrap;
+      justify-content: center;
+      margin-bottom: 16px;
+    }
+
+    .controls label {
+      font-size: 14px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .controls select,
+    .controls input[type="number"] {
+      background: #16213e;
+      color: #eee;
+      border: 1px solid #0f3460;
+      border-radius: 4px;
+      padding: 6px 10px;
+      font-size: 14px;
+    }
+
+    .controls input[type="number"] {
+      width: 70px;
+    }
+
+    .controls button {
+      padding: 8px 20px;
+      font-size: 15px;
+      border: none;
+      border-radius: 6px;
+      cursor: pointer;
+      font-weight: 600;
+      transition: background 0.2s;
+    }
+
+    #startBtn {
+      background: #4ecca3;
+      color: #1a1a2e;
+    }
+    #startBtn:hover {
+      background: #3ab88f;
+    }
+    #startBtn:disabled {
+      background: #555;
+      cursor: default;
+    }
+
+    .toggle-btn {
+      background: #16213e;
+      color: #eee;
+      border: 1px solid #0f3460 !important;
+      font-size: 13px !important;
+      padding: 6px 14px !important;
+    }
+    .toggle-btn.active {
+      background: #0f3460;
+      border-color: #4ecca3 !important;
+      color: #4ecca3;
+    }
+
+    /* Status area */
+    .status {
+      display: flex;
+      gap: 30px;
+      align-items: center;
+      justify-content: center;
+      margin-bottom: 12px;
+      font-size: 16px;
+      min-height: 32px;
+    }
+
+    .target-square {
+      font-size: 48px;
+      font-weight: 700;
+      letter-spacing: 4px;
+      color: #4ecca3;
+      min-height: 60px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin-bottom: 8px;
+    }
+
+    .feedback {
+      font-size: 18px;
+      min-height: 28px;
+      margin-bottom: 8px;
+      font-weight: 600;
+    }
+    .feedback.correct {
+      color: #4ecca3;
+    }
+    .feedback.wrong {
+      color: #e74c3c;
+    }
+
+    /* Board */
+    .board-container {
+      position: relative;
+      display: inline-block;
+    }
+
+    .board {
+      display: grid;
+      grid-template-columns: repeat(8, 1fr);
+      grid-template-rows: repeat(8, 1fr);
+      width: min(70vw, 560px);
+      height: min(70vw, 560px);
+      border: 3px solid #0f3460;
+      border-radius: 4px;
+      overflow: hidden;
+    }
+
+    .square {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      position: relative;
+      font-size: 11px;
+      font-weight: 600;
+      transition: filter 0.1s;
+    }
+
+    .square:hover {
+      filter: brightness(1.2);
+    }
+
+    .square.light {
+      background: #f0d9b5;
+      color: #b58863;
+    }
+
+    .square.dark {
+      background: #b58863;
+      color: #f0d9b5;
+    }
+
+    .square .coord {
+      position: absolute;
+      font-size: 10px;
+      pointer-events: none;
+    }
+
+    .square .coord-file {
+      bottom: 2px;
+      right: 4px;
+    }
+
+    .square .coord-rank {
+      top: 2px;
+      left: 4px;
+    }
+
+    .square.flash-correct {
+      animation: flashGreen 0.35s;
+    }
+
+    .square.flash-wrong {
+      animation: flashRed 0.35s;
+    }
+
+    @keyframes flashGreen {
+      0%   { background: #2ecc71; }
+      100% { }
+    }
+
+    @keyframes flashRed {
+      0%   { background: #e74c3c; }
+      100% { }
+    }
+
+    /* Results overlay */
+    .results-overlay {
+      display: none;
+      position: fixed;
+      top: 0; left: 0; right: 0; bottom: 0;
+      background: rgba(0,0,0,0.8);
+      z-index: 100;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .results-overlay.show {
+      display: flex;
+    }
+
+    .results-box {
+      background: #16213e;
+      border: 2px solid #0f3460;
+      border-radius: 12px;
+      padding: 40px;
+      text-align: center;
+      max-width: 400px;
+    }
+
+    .results-box h2 {
+      font-size: 28px;
+      margin-bottom: 20px;
+      color: #4ecca3;
+    }
+
+    .results-box p {
+      font-size: 18px;
+      margin-bottom: 10px;
+    }
+
+    .results-box .big-score {
+      font-size: 48px;
+      font-weight: 700;
+      color: #4ecca3;
+      margin: 16px 0;
+    }
+
+    .results-box button {
+      margin-top: 20px;
+      padding: 10px 30px;
+      font-size: 16px;
+      border: none;
+      border-radius: 6px;
+      cursor: pointer;
+      background: #4ecca3;
+      color: #1a1a2e;
+      font-weight: 600;
+    }
+
+    .results-box button:hover {
+      background: #3ab88f;
+    }
+  </style>
+</head>
+<body>
+
+  <h1>Chess Notation Trainer</h1>
+
+  <div class="controls">
+    <label>
+      Time (sec):
+      <input type="number" id="timerInput" value="60" min="10" max="600" step="10">
+    </label>
+
+    <label>
+      Perspective:
+      <select id="perspectiveSelect">
+        <option value="white">White</option>
+        <option value="black">Black</option>
+      </select>
+    </label>
+
+    <button class="toggle-btn active" id="coordToggle">Coordinates</button>
+
+    <button id="startBtn">Start</button>
+  </div>
+
+  <div class="status">
+    <span id="timerDisplay">--</span>
+    <span>Score: <span id="scoreDisplay">0</span> / <span id="totalDisplay">0</span></span>
+  </div>
+
+  <div class="target-square" id="targetDisplay">--</div>
+  <div class="feedback" id="feedback">&nbsp;</div>
+
+  <div class="board-container">
+    <div class="board" id="board"></div>
+  </div>
+
+  <!-- Results overlay -->
+  <div class="results-overlay" id="resultsOverlay">
+    <div class="results-box">
+      <h2>Time's Up!</h2>
+      <p>Correct</p>
+      <div class="big-score" id="finalCorrect">0</div>
+      <p>out of <span id="finalTotal">0</span> attempts</p>
+      <p style="margin-top:10px;color:#aaa;" id="finalAccuracy"></p>
+      <button id="closeResults">Play Again</button>
+    </div>
+  </div>
+
+  <script>
+    const FILES = ['a','b','c','d','e','f','g','h'];
+    const RANKS = ['1','2','3','4','5','6','7','8'];
+
+    let perspective = 'white';
+    let showCoords = true;
+    let running = false;
+    let timerInterval = null;
+    let timeLeft = 0;
+    let score = 0;
+    let total = 0;
+    let targetSquare = '';
+
+    const board = document.getElementById('board');
+    const startBtn = document.getElementById('startBtn');
+    const timerInput = document.getElementById('timerInput');
+    const perspectiveSelect = document.getElementById('perspectiveSelect');
+    const coordToggle = document.getElementById('coordToggle');
+    const timerDisplay = document.getElementById('timerDisplay');
+    const scoreDisplay = document.getElementById('scoreDisplay');
+    const totalDisplay = document.getElementById('totalDisplay');
+    const targetDisplay = document.getElementById('targetDisplay');
+    const feedbackEl = document.getElementById('feedback');
+    const resultsOverlay = document.getElementById('resultsOverlay');
+
+    function buildBoard() {
+      board.innerHTML = '';
+      const rankOrder = perspective === 'white' ? [...RANKS].reverse() : [...RANKS];
+      const fileOrder = perspective === 'white' ? [...FILES] : [...FILES].reverse();
+
+      for (let r = 0; r < 8; r++) {
+        for (let f = 0; f < 8; f++) {
+          const file = fileOrder[f];
+          const rank = rankOrder[r];
+          const squareName = file + rank;
+
+          const fileIdx = FILES.indexOf(file);
+          const rankIdx = RANKS.indexOf(rank);
+          const isLight = (fileIdx + rankIdx) % 2 === 1;
+
+          const sq = document.createElement('div');
+          sq.className = 'square ' + (isLight ? 'light' : 'dark');
+          sq.dataset.square = squareName;
+
+          // Coordinate labels: file on bottom row, rank on left column
+          if (r === 7) {
+            const coord = document.createElement('span');
+            coord.className = 'coord coord-file';
+            coord.textContent = file;
+            if (!showCoords) coord.style.display = 'none';
+            sq.appendChild(coord);
+          }
+          if (f === 0) {
+            const coord = document.createElement('span');
+            coord.className = 'coord coord-rank';
+            coord.textContent = rank;
+            if (!showCoords) coord.style.display = 'none';
+            sq.appendChild(coord);
+          }
+
+          sq.addEventListener('click', () => onSquareClick(squareName, sq));
+          board.appendChild(sq);
+        }
+      }
+    }
+
+    function randomSquare() {
+      const f = FILES[Math.floor(Math.random() * 8)];
+      const r = RANKS[Math.floor(Math.random() * 8)];
+      return f + r;
+    }
+
+    function pickNewTarget() {
+      let next;
+      do {
+        next = randomSquare();
+      } while (next === targetSquare);
+      targetSquare = next;
+      targetDisplay.textContent = targetSquare;
+    }
+
+    function onSquareClick(squareName, squareEl) {
+      if (!running) return;
+
+      total++;
+      totalDisplay.textContent = total;
+
+      if (squareName === targetSquare) {
+        score++;
+        scoreDisplay.textContent = score;
+        feedbackEl.textContent = 'Correct!';
+        feedbackEl.className = 'feedback correct';
+        squareEl.classList.remove('flash-correct');
+        void squareEl.offsetWidth; // reflow
+        squareEl.classList.add('flash-correct');
+        pickNewTarget();
+      } else {
+        feedbackEl.textContent = 'Wrong! That was ' + squareName;
+        feedbackEl.className = 'feedback wrong';
+        squareEl.classList.remove('flash-wrong');
+        void squareEl.offsetWidth;
+        squareEl.classList.add('flash-wrong');
+      }
+    }
+
+    function startGame() {
+      perspective = perspectiveSelect.value;
+      showCoords = coordToggle.classList.contains('active');
+      timeLeft = parseInt(timerInput.value) || 60;
+      score = 0;
+      total = 0;
+      scoreDisplay.textContent = '0';
+      totalDisplay.textContent = '0';
+      feedbackEl.innerHTML = '&nbsp;';
+      feedbackEl.className = 'feedback';
+
+      buildBoard();
+      pickNewTarget();
+
+      running = true;
+      startBtn.disabled = true;
+      timerDisplay.textContent = timeLeft + 's';
+
+      timerInterval = setInterval(() => {
+        timeLeft--;
+        timerDisplay.textContent = timeLeft + 's';
+        if (timeLeft <= 0) {
+          endGame();
+        }
+      }, 1000);
+    }
+
+    function endGame() {
+      running = false;
+      clearInterval(timerInterval);
+      startBtn.disabled = false;
+      targetDisplay.textContent = '--';
+      timerDisplay.textContent = '--';
+
+      document.getElementById('finalCorrect').textContent = score;
+      document.getElementById('finalTotal').textContent = total;
+      const pct = total > 0 ? Math.round((score / total) * 100) : 0;
+      document.getElementById('finalAccuracy').textContent = pct + '% accuracy';
+      resultsOverlay.classList.add('show');
+    }
+
+    // Coord toggle
+    coordToggle.addEventListener('click', () => {
+      coordToggle.classList.toggle('active');
+      showCoords = coordToggle.classList.contains('active');
+      document.querySelectorAll('.coord').forEach(c => {
+        c.style.display = showCoords ? '' : 'none';
+      });
+    });
+
+    // Close results
+    document.getElementById('closeResults').addEventListener('click', () => {
+      resultsOverlay.classList.remove('show');
+    });
+
+    startBtn.addEventListener('click', startGame);
+
+    // Initial board
+    buildBoard();
+  </script>
+</body>
+</html>
